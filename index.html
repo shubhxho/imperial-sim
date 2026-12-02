@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Imperial College London – South Kensington campus simulator</title>
+  <meta name="description" content="Walkable 3D simulator of Imperial College London's South Kensington campus. Layout from OpenStreetMap contributors." />
+  <link rel="stylesheet" href="/src/style.css" />
+</head>
+<body>
+  <canvas id="c"></canvas>
+  <div id="labels"></div>
+
+  <div id="topbar" class="panel">
+    <div class="title">Imperial College London <span>South Kensington campus simulator</span></div>
+    <div class="row">
+      <button id="btn-orbit" class="active">Overview</button>
+      <button id="btn-walk">Walk</button>
+      <button id="btn-list">Places</button>
+      <button id="btn-about">About</button>
+    </div>
+    <div class="row time">
+      <button id="btn-play" title="Animate time of day">▶</button>
+      <input id="time" type="range" min="0" max="24" step="0.05" value="14" />
+      <span id="clock">14:00</span>
+    </div>
+  </div>
+
+  <div id="list" class="panel hidden"><h3>Places</h3><div id="list-items"></div></div>
+
+  <div id="info" class="panel hidden">
+    <button id="info-close" class="x">×</button>
+    <h2 id="info-title"></h2>
+    <p id="info-blurb"></p>
+    <p id="info-meta" class="meta"></p>
+    <div class="row"><button id="info-fly">Fly to</button><button id="info-walk">Walk here</button></div>
+  </div>
+
+  <div id="tip" class="hidden"></div>
+  <div id="cross" class="hidden"></div>
+
+  <div id="mini-wrap" class="panel"><canvas id="mini" width="440" height="440"></canvas><div id="mini-n">N</div></div>
+
+  <div id="help" class="panel">
+    <div id="help-overview"><b>Overview</b> · drag to orbit · right-drag/WASD to pan · wheel to zoom · Q/E up/down · click a building for details</div>
+    <div id="help-walk" class="hidden"><b>Walk</b> · WASD move · mouse look (click to capture) · Shift run · Space jump · E info on aimed building · Esc release · Tab overview</div>
+  </div>
+
+  <div id="attrib">© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> (ODbL)</div>
+
+  <div id="about" class="modal hidden">
+    <div class="panel modal-body">
+      <button id="about-close" class="x">×</button>
+      <h2>About this simulator</h2>
+      <div id="about-text"></div>
+    </div>
+  </div>
+
+  <div id="loading">Building campus…</div>
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>
