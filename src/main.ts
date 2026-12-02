@@ -1,5 +1,10 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { buildWorld, LandmarkRuntime } from './world';
 import { Sky } from './sky';
 import { Students } from './students';
@@ -10,11 +15,22 @@ const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as 
 const canvas = $<HTMLCanvasElement>('c');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.info.autoReset = false;
 renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.shadowMap.type = THREE.PCFShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(60, 1, 0.3, 4000);
+{ // soft image-based light so glass and stone pick up gentle reflections
+  const pm = new THREE.PMREMGenerator(renderer);
+  scene.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture;
+  pm.dispose();
+}
+const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 }));
+composer.addPass(new RenderPass(scene, camera));
+const bloom = new UnrealBloomPass(new THREE.Vector2(512, 512), 0.2, 0.5, 1.0);
+composer.addPass(bloom);
+composer.addPass(new OutputPass());
 
 const world = buildWorld(scene);
 const sky = new Sky(scene, renderer);
@@ -135,9 +151,11 @@ function showInfo(l: LandmarkRuntime) {
   current = l;
   $('info-title').textContent = l.lm.name;
   $('info-blurb').textContent = l.lm.blurb;
-  $('info-meta').textContent = `${l.lm.context ? 'Neighbouring institution (context). ' : ''}Source: OpenStreetMap ${l.meta}`;
-  $('info').classList.remove('hidden');
-}
+  $('info-meta').textContent = `Source: OpenStreetMap ${l.meta}`;
+  const cls = l.lm.kind === 'building' ? (l.lm.context ? 'ctx' : '') : l.lm.kind;
+  $('info').className = 'panel ' + cls;
+  $('info-cat').textContent = l.lm.kind === 'area' ? 'Green space' : l.lm.kind === 'road' ? 'Street' : l.lm.context ? 'Neighbouring institution' : 'Imperial College';
+  }
 $('info-close').onclick = () => $('info').classList.add('hidden');
 $('info-fly').onclick = () => { if (current) { if (mode === 'walk') setMode('orbit'); flyTo(current); } };
 $('info-walk').onclick = () => { if (current) { setMode('walk'); teleportWalk(current.front.x, current.front.z, current.anchor); } };
@@ -146,7 +164,8 @@ const listEl = $('list-items');
 const order = ['building', 'area', 'road'];
 for (const l of [...lms].sort((a, b) => Number(!!a.lm.context) - Number(!!b.lm.context) || order.indexOf(a.lm.kind) - order.indexOf(b.lm.kind))) {
   const btn = document.createElement('button');
-  btn.textContent = l.lm.name + (l.lm.context ? ' ·' : '');
+  btn.innerHTML = `<i class="${l.lm.kind === 'building' ? (l.lm.context ? 'ctx' : '') : l.lm.kind}"></i>`;
+  btn.append(l.lm.name.replace(' (Abdus Salam Library)', ''));
   btn.onclick = () => { go(l); showInfo(l); };
   listEl.appendChild(btn);
 }
@@ -166,6 +185,7 @@ $('about-text').innerHTML = `
 <li>Heights: ${nHeightTag} buildings use an OSM <code>height</code> tag; ${nLv} are estimated as <code>building:levels</code> × ${LEVEL_HEIGHT} m; ${nDef} have neither and use a flat ${DEFAULT_HEIGHT} m estimate. The Royal Albert Hall, Science Museum, Natural History Museum and V&amp;A have no usable height in OSM, so their heights are visual estimates.</li>
 <li>The Queen's Tower uses its OSM height (87.5 m) and footprint as a plinth; the slimmer shaft and pyramid cap are a simplification, not the real design.</li>
 <li>Some OSM relations (multipolygons) are used as mapped; courtyards are kept as holes.</li>
+<li>Facade colours and materials (brick, terracotta, stone, glass, stucco), flower beds, street lamps, road markings and the sky are artistic choices, not surveyed data. Which building gets which style is a visual judgement, not a record of its real cladding.</li>
 <li>Trees, the walking students, sky, and street surfaces are decorative and not real data. Student numbers and routes are not based on any real counts. Ground is flat.</li>
 <li>Landmark descriptions are short factual notes; levels, heights and addresses shown come from OSM tags.</li>
 <li>Footprints can be outdated or incomplete. Mapped data may differ from the real campus today.</li>
@@ -183,6 +203,8 @@ if (startHour) hour = parseFloat(startHour) || 14;
 timeEl.value = String(hour);
 timeEl.oninput = () => { hour = parseFloat(timeEl.value); };
 $('btn-play').onclick = () => { playing = !playing; $('btn-play').textContent = playing ? '⏸' : '▶'; };
+document.querySelectorAll<HTMLButtonElement>('.chips button').forEach((b) => (b.onclick = () => { hour = parseFloat(b.dataset.h!); timeEl.value = String(hour); }));
+function phaseText() { return sky.night > 0.7 ? 'Night' : sky.dusk > 0.45 ? (hour < 12 ? 'Sunrise glow' : 'Golden hour') : sky.day > 0.8 ? 'Daytime' : 'Twilight'; }
 function clockText() { const h = Math.floor(hour) % 24, m = Math.floor((hour % 1) * 60); return String(h).padStart(2, '0') + ':' + String(m).padStart(2, '0'); }
 
 // ---------- Labels ----------
@@ -191,7 +213,7 @@ interface Lab { el: HTMLElement; l?: LandmarkRuntime; pos: THREE.Vector3; tier: 
 const labs: Lab[] = [];
 for (const l of lms) {
   const el = document.createElement('div');
-  el.className = 'lbl' + (l.lm.kind === 'road' ? ' road' : '');
+  el.className = 'lbl ' + (l.lm.kind === 'road' ? 'road' : l.lm.kind === 'area' ? 'area' : l.lm.context ? 'ctx' : '');
   el.textContent = l.lm.name.replace(' (Abdus Salam Library)', '');
   labelsEl.appendChild(el);
   labs.push({ el, l, pos: l.anchor, tier: 1 });
@@ -206,7 +228,7 @@ const occTargets: THREE.Object3D[] = [world.solidMesh, ...lms.filter((l) => l.me
 let occIdx = 0;
 function updateOcclusion() {
   // round-robin: a few labels per frame, result cached on the label
-  for (let n = 0; n < 4; n++) {
+  for (let n = 0; n < 6; n++) {
     const lab = labs[occIdx++ % labs.length];
     const d = camera.position.distanceTo(lab.pos);
     if (d > (mode === 'walk' ? (lab.tier === 1 ? 420 : 110) : 2000)) continue;
@@ -276,8 +298,8 @@ const mz = (z: number) => (z - (B.minZ + B.maxZ) / 2) * mscale + MM / 2;
 const miniBase = document.createElement('canvas'); miniBase.width = miniBase.height = MM;
 {
   const c = miniBase.getContext('2d')!;
-  c.fillStyle = '#d9d6cd'; c.fillRect(0, 0, MM, MM);
-  c.fillStyle = '#9fc08a';
+  c.fillStyle = '#e6e0d2'; c.fillRect(0, 0, MM, MM);
+  c.fillStyle = '#7cc46a';
   for (const a of areas) { c.beginPath(); a.ring.forEach((p, i) => (i ? c.lineTo(mx(p.x), mz(p.z)) : c.moveTo(mx(p.x), mz(p.z)))); c.closePath(); c.fill(); }
   c.lineCap = 'round'; c.lineJoin = 'round';
   for (const r of roads) {
@@ -288,7 +310,7 @@ const miniBase = document.createElement('canvas'); miniBase.width = miniBase.hei
   }
   for (const b of buildings) {
     const lm = lms.find((l) => l.lm.keys?.includes(b.key));
-    c.fillStyle = lm ? (lm.lm.context ? '#c9b98f' : '#c0392b') : (b.tags.building === 'university' ? '#8a6a5a' : '#a8a39a');
+    c.fillStyle = lm ? (lm.lm.context ? '#e5b94a' : '#d6452d') : (b.tags.building === 'university' ? '#b0705a' : '#b9b3a6');
     for (const p of b.parts) { c.beginPath(); p.outer.forEach((q, i) => (i ? c.lineTo(mx(q.x), mz(q.z)) : c.moveTo(mx(q.x), mz(q.z)))); c.closePath(); c.fill(); }
   }
   c.font = 'bold 15px system-ui'; c.fillStyle = '#222'; c.textAlign = 'center';
@@ -298,7 +320,7 @@ function drawMini() {
   mctx.textAlign = 'center'; mctx.font = 'bold 13px system-ui';
   for (const l of lms) {
     if (l.lm.kind === 'road' || l.lm.context || !['queens-tower', 'sherfield', 'library', 'queens-lawn'].includes(l.lm.id)) continue;
-    mctx.fillStyle = '#12304f'; mctx.fillText(l.lm.id === 'queens-tower' ? "Queen's Tower" : l.lm.id === 'queens-lawn' ? "Queen's Lawn" : l.lm.name.split(' ')[0], mx(l.anchor.x), mz(l.anchor.z) - 6);
+    mctx.lineWidth = 3; mctx.strokeStyle = 'rgba(255,255,255,.9)'; mctx.strokeText(l.lm.id === 'queens-tower' ? "Queen's Tower" : l.lm.id === 'queens-lawn' ? "Queen's Lawn" : l.lm.name.split(' ')[0], mx(l.anchor.x), mz(l.anchor.z) - 6); mctx.fillStyle = '#003e74'; mctx.fillText(l.lm.id === 'queens-tower' ? "Queen's Tower" : l.lm.id === 'queens-lawn' ? "Queen's Lawn" : l.lm.name.split(' ')[0], mx(l.anchor.x), mz(l.anchor.z) - 6);
   }
   const p = mode === 'walk' ? walk.pos : orbit.target;
   const yaw = mode === 'walk' ? walk.yaw : Math.atan2(camera.position.x - orbit.target.x, camera.position.z - orbit.target.z);
@@ -354,6 +376,7 @@ function stepOrbitKeys(dt: number) {
 // ---------- Main loop ----------
 function resize() {
   renderer.setSize(innerWidth, innerHeight, false);
+  composer.setPixelRatio(renderer.getPixelRatio()); composer.setSize(innerWidth, innerHeight);
   camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
 }
 addEventListener('resize', resize); resize();
@@ -364,7 +387,7 @@ function frame() {
   const dt = Math.min(0.05, clock.getDelta());
   const t = clock.elapsedTime;
   if (playing) { hour = (hour + dt * 0.6) % 24; timeEl.value = String(hour); }
-  $('clock').textContent = clockText();
+  $('clock').textContent = clockText(); $('phase').textContent = phaseText();
 
   if (mode === 'walk') stepWalk(dt);
   else {
@@ -378,13 +401,13 @@ function frame() {
   }
   camera.updateMatrixWorld();
   const focus = mode === 'walk' ? walk.pos : orbit.target;
-  sky.update(hour, focus, camera);
+  sky.update(hour, focus, camera, t); world.setNight(sky.night); bloom.strength = 0.12 + 0.3 * sky.night + 0.1 * sky.dusk; bloom.threshold = 1.0 + 0.5 * sky.day * (1 - sky.night);
   students.update(dt, t);
 
   pickT += dt; if (pickT > 0.06) { pickT = 0; pick(); }
   updateLabels();
   drawMini();
-  renderer.render(scene, camera);
+  renderer.info.reset(); composer.render();
   if (frames++ === 2) $('loading').remove();
   requestAnimationFrame(frame);
 }
