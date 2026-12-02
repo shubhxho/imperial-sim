@@ -1,0 +1,43 @@
+:root { --blue:#003e74; --accent:#00acd7; --bg:rgba(10,18,30,.78); --fg:#eef3f8; }
+* { box-sizing: border-box; }
+html, body { margin:0; height:100%; overflow:hidden; background:#9bb8d8; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color:var(--fg); }
+canvas#c { position:fixed; inset:0; width:100%; height:100%; display:block; }
+.panel { background:var(--bg); backdrop-filter: blur(6px); border:1px solid rgba(255,255,255,.12); border-radius:10px; }
+.hidden { display:none !important; }
+button { background:#1b2a3f; color:var(--fg); border:1px solid rgba(255,255,255,.18); border-radius:6px; padding:5px 10px; font:inherit; font-size:13px; cursor:pointer; }
+button:hover { background:#27405f; }
+button.active { background:var(--accent); color:#00202c; border-color:var(--accent); font-weight:600; }
+button.x { position:absolute; right:8px; top:6px; padding:0 8px; font-size:18px; background:none; border:none; }
+#topbar { position:fixed; left:12px; top:12px; padding:10px 12px; display:flex; flex-direction:column; gap:8px; max-width:360px; }
+#topbar .title { font-weight:700; font-size:15px; }
+#topbar .title span { display:block; font-weight:400; font-size:12px; opacity:.75; }
+.row { display:flex; gap:6px; align-items:center; flex-wrap:wrap; }
+.time input { flex:1; min-width:130px; accent-color:var(--accent); }
+#clock { font-variant-numeric: tabular-nums; width:42px; text-align:right; font-size:13px; }
+#list { position:fixed; left:12px; top:150px; bottom:12px; width:260px; overflow:auto; padding:10px; }
+#list h3 { margin:0 0 6px; font-size:13px; text-transform:uppercase; letter-spacing:.06em; opacity:.7; }
+#list button { display:block; width:100%; text-align:left; margin:2px 0; }
+#info { position:fixed; left:50%; transform:translateX(-50%); bottom:16px; width:min(560px, 92vw); padding:14px 16px; }
+#info h2 { margin:0 0 6px; font-size:18px; }
+#info p { margin:0 0 8px; font-size:14px; line-height:1.4; }
+#info .meta { font-size:12px; opacity:.65; }
+#tip { position:fixed; pointer-events:none; background:rgba(0,0,0,.8); color:#fff; padding:3px 8px; border-radius:5px; font-size:12px; transform:translate(12px,12px); white-space:nowrap; z-index:5; }
+#cross { position:fixed; left:50%; top:50%; width:8px; height:8px; margin:-4px 0 0 -4px; border-radius:50%; border:2px solid rgba(255,255,255,.85); box-shadow:0 0 3px #000; pointer-events:none; }
+#mini-wrap { position:fixed; right:12px; bottom:36px; width:200px; height:200px; padding:0; overflow:hidden; }
+#mini { width:200px; height:200px; display:block; cursor:crosshair; }
+#mini-n { position:absolute; top:3px; left:50%; transform:translateX(-50%); font-size:11px; font-weight:700; text-shadow:0 0 3px #000; pointer-events:none; }
+#help { position:fixed; right:12px; top:12px; padding:8px 12px; font-size:12px; max-width:340px; line-height:1.45; }
+#attrib { position:fixed; right:12px; bottom:10px; font-size:11px; background:rgba(255,255,255,.8); color:#222; padding:2px 6px; border-radius:4px; }
+#attrib a { color:#0b4a8a; }
+#labels { position:fixed; inset:0; pointer-events:none; overflow:hidden; }
+.lbl { position:absolute; left:0; top:0; white-space:nowrap; font-size:12px; font-weight:600; color:#fff; text-shadow:0 0 3px #000, 0 0 3px #000, 0 1px 4px #000; transform:translate(-50%,-100%); will-change: transform; }
+.lbl.t2 { font-size:10.5px; font-weight:500; opacity:.9; }
+.lbl.road { color:#ffe9a8; font-style:italic; }
+.lbl.hover { color:var(--accent); }
+.modal { position:fixed; inset:0; background:rgba(0,0,0,.5); display:flex; align-items:center; justify-content:center; z-index:20; }
+.modal-body { position:relative; width:min(680px, 94vw); max-height:86vh; overflow:auto; padding:18px 22px; background:rgba(12,20,32,.96); }
+.modal-body h2 { margin-top:0; }
+.modal-body p, .modal-body li { font-size:13.5px; line-height:1.5; }
+.modal-body a { color:var(--accent); }
+#loading { position:fixed; inset:0; display:flex; align-items:center; justify-content:center; background:#0a1220; font-size:18px; z-index:50; }
+@media (max-width:700px) { #help { display:none; } #list { top:auto; height:40vh; } }
