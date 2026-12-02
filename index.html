@@ -6,6 +6,9 @@
   <title>Imperial College London – South Kensington campus simulator</title>
   <meta name="description" content="Walkable 3D simulator of Imperial College London's South Kensington campus. Layout from OpenStreetMap contributors." />
   <link rel="icon" href="data:," />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/src/style.css" />
 </head>
 <body>
@@ -13,17 +16,26 @@
   <div id="labels"></div>
 
   <div id="topbar" class="panel">
-    <div class="title">Imperial College London <span>South Kensington campus simulator</span></div>
-    <div class="row">
-      <button id="btn-orbit" class="active">Overview</button>
-      <button id="btn-walk">Walk</button>
-      <button id="btn-list">Places</button>
-      <button id="btn-about">About</button>
+    <div class="brand">
+      <div class="badge">IC</div>
+      <div class="title">Imperial College London<span>South Kensington campus simulator</span></div>
     </div>
-    <div class="row time">
-      <button id="btn-play" title="Animate time of day">▶</button>
-      <input id="time" type="range" min="0" max="24" step="0.05" value="14" />
-      <span id="clock">14:00</span>
+    <div class="row seg">
+      <button id="btn-orbit" class="active"><svg viewBox="0 0 24 24"><path d="M12 3 2 8l10 5 10-5-10-5Zm-8 9 8 4 8-4M4 16l8 4 8-4"/></svg>Overview</button>
+      <button id="btn-walk"><svg viewBox="0 0 24 24"><circle cx="13" cy="4.5" r="2"/><path d="m9 21 2-6-2-3 2-5 4 3 3 1M11 15l4 2 1 4"/></svg>Walk</button>
+      <button id="btn-list"><svg viewBox="0 0 24 24"><path d="M12 22s7-6.2 7-12a7 7 0 0 0-14 0c0 5.8 7 12 7 12Z"/><circle cx="12" cy="10" r="2.5"/></svg>Places</button>
+      <button id="btn-about"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.01"/></svg>About</button>
+    </div>
+    <div class="time-wrap">
+      <div class="row time">
+        <button id="btn-play" class="icon" title="Animate time of day">▶</button>
+        <input id="time" type="range" min="0" max="24" step="0.05" value="14" />
+        <span id="clock">14:00</span>
+      </div>
+      <div class="row chips">
+        <button data-h="8.5">Morning</button><button data-h="13">Day</button><button data-h="17.4">Golden hour</button><button data-h="22">Night</button>
+        <span id="phase"></span>
+      </div>
     </div>
   </div>
 
@@ -31,10 +43,11 @@
 
   <div id="info" class="panel hidden">
     <button id="info-close" class="x">×</button>
+    <div id="info-cat" class="cat"></div>
     <h2 id="info-title"></h2>
     <p id="info-blurb"></p>
     <p id="info-meta" class="meta"></p>
-    <div class="row"><button id="info-fly">Fly to</button><button id="info-walk">Walk here</button></div>
+    <div class="row"><button id="info-fly" class="primary">Fly to</button><button id="info-walk">Walk here</button></div>
   </div>
 
   <div id="tip" class="hidden"></div>
@@ -43,8 +56,8 @@
   <div id="mini-wrap" class="panel"><canvas id="mini" width="440" height="440"></canvas><div id="mini-n">N</div></div>
 
   <div id="help" class="panel">
-    <div id="help-overview"><b>Overview</b> · drag to orbit · right-drag/WASD to pan · wheel to zoom · Q/E up/down · click a building for details</div>
-    <div id="help-walk" class="hidden"><b>Walk</b> · WASD move · mouse look (click to capture) · Shift run · Space jump · E info on aimed building · Esc release · Tab overview</div>
+    <div id="help-overview"><b>Overview</b> · drag to orbit · WASD pan · wheel zoom · Q/E up/down · click a building</div>
+    <div id="help-walk" class="hidden"><b>Walk</b> · WASD move · mouse look (click to capture) · Shift run · Space jump · E info · Esc release · Tab overview</div>
   </div>
 
   <div id="attrib">© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> (ODbL)</div>
@@ -57,7 +70,7 @@
     </div>
   </div>
 
-  <div id="loading">Building campus…</div>
+  <div id="loading"><div class="spin"></div>Building campus…</div>
   <script type="module" src="/src/main.ts"></script>
 </body>
 </html>
